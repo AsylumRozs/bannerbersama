@@ -1,0 +1,298 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Arc UI Foundation Design Tokens — #BannerBersama Editorial Campaign System
+ * Reference direction: Clean warm-alabaster canvas, bold condensed display type,
+ * hairline borders, coral-vermilion primary pill CTA, and full light/dark parity.
+ */
+:root {
+  color-scheme: light;
+
+  /* Core Canvas & Surfaces (60% Dominant Neutral Canvas) */
+  --background: #F6F5F0;
+  --surface: #FFFFFF;
+  --surface-raised: #FCFBF7;
+  --surface-muted: #ECEAE2;
+  --surface-warm: #E3E0D6;
+
+  /* Typography Ink Hierarchy */
+  --foreground: #141311;
+  --text-secondary: #43403A;
+  --text-muted: #666259;
+  --text-inverse: #F6F5F0;
+
+  /* Structural Hairline Borders */
+  --border: #DCD9CF;
+  --border-subtle: #E6E3DA;
+  --border-strong: #141311;
+
+  /* Coral-Vermilion Campaign Accent (10% Accent Budget — WCAG AA 4.63:1 w/ #FFFFFF) */
+  --accent: #D1431E;
+  --accent-strong: #B63817;
+  --accent-subtle: #FBE9E3;
+  --accent-foreground: #FFFFFF;
+
+  /* Brand emblem stripe tone (pure decorative coral match) */
+  --emblem: #FF6B45;
+
+  /* Semantic States (Always paired with explicit text labels) */
+  --success: #245C43;
+  --success-subtle: #E8F2EC;
+  --warning: #8A550A;
+  --warning-subtle: #F6EFE0;
+  --danger: #9B2C2C;
+  --danger-subtle: #F7EAEA;
+  --danger-foreground: #FFFFFF;
+  --info: #1D4ED8;
+  --info-subtle: #EBF2FE;
+  --completed: #5B3FA8;
+  --completed-subtle: #F1ECFB;
+
+  /* Overlays & Lightbox (Theme-safe) */
+  --scrim: rgba(20, 19, 17, 0.5);
+  --lightbox-bg: rgba(13, 12, 11, 0.95);
+  --lightbox-fg: #F6F5F0;
+
+  /* Radius Tokens */
+  --radius-control: 0.375rem;
+  --radius-panel: 0.5rem;
+  --radius-surface: 0.5rem;
+  --radius-pill: 9999px;
+
+  /* Minimal Single-Elevation Depth */
+  --shadow-subtle: 0 1px 2px rgba(20, 19, 17, 0.04);
+  --shadow-overlay: 0 12px 32px rgba(20, 19, 17, 0.14);
+
+  /* Focus Ring */
+  --focus-ring: #D1431E;
+
+  /* Arc UI Motion Timing */
+  --ease-arc: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+}
+
+/* Support Arc UI data-accent attribute hook (light mode) */
+html[data-accent="orange"] {
+  --accent: #D1431E;
+  --accent-strong: #B63817;
+  --accent-subtle: #FBE9E3;
+  --accent-foreground: #FFFFFF;
+}
+
+/* Dark Mode — Warm Obsidian Editorial Canvas */
+.dark {
+  color-scheme: dark;
+
+  --background: #11110F;
+  --surface: #191815;
+  --surface-raised: #1F1E1A;
+  --surface-muted: #262420;
+  --surface-warm: #302D27;
+
+  --foreground: #F4F2EC;
+  --text-secondary: #C8C4BA;
+  --text-muted: #9D988C;
+  --text-inverse: #11110F;
+
+  --border: #2C2A25;
+  --border-subtle: #23221D;
+  --border-strong: #E4E0D6;
+
+  /* Bright coral-orange in dark mode with crisp obsidian ink (6.8:1 contrast) */
+  --accent: #FF7048;
+  --accent-strong: #FF8561;
+  --accent-subtle: #311D16;
+  --accent-foreground: #12110F;
+
+  --emblem: #FF7048;
+
+  --success: #78BD9A;
+  --success-subtle: #182921;
+  --warning: #E3B35F;
+  --warning-subtle: #2C2214;
+  --danger: #E88787;
+  --danger-subtle: #301C1C;
+  --danger-foreground: #1A1212;
+  --info: #7FB2F5;
+  --info-subtle: #18253A;
+  --completed: #B6A1F2;
+  --completed-subtle: #241D38;
+
+  --scrim: rgba(5, 5, 4, 0.72);
+  --lightbox-bg: rgba(7, 7, 6, 0.96);
+  --lightbox-fg: #F4F2EC;
+
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+  --focus-ring: #FF7048;
+}
+
+/* Keep orange accent override synced in dark mode */
+html.dark[data-accent="orange"] {
+  --accent: #FF7048;
+  --accent-strong: #FF8561;
+  --accent-subtle: #311D16;
+  --accent-foreground: #12110F;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-warm: var(--surface-warm);
+
+  --color-foreground: var(--foreground);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-inverse: var(--text-inverse);
+
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-emblem: var(--emblem);
+
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-completed: var(--completed);
+  --color-completed-subtle: var(--completed-subtle);
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-serif: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+  --radius-surface: var(--radius-surface);
+  --radius-pill: var(--radius-pill);
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color var(--duration-base) var(--ease-arc),
+      color var(--duration-base) var(--ease-arc);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Editorial Link Underline */
+.editorial-link {
+  position: relative;
+  text-decoration: none;
+}
+
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-fast) var(--ease-arc);
+}
+
+.editorial-link:hover::after,
+.editorial-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Minimal Arc UI panel surface utility */
+.arc-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.arc-surface-muted {
+  background-color: var(--surface-muted);
+  border-radius: var(--radius-panel);
+}
+
+/* Smooth fade-in for page transitions (compositor-only, respects reduced motion) */
+@keyframes arc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.arc-enter {
+  animation: arc-enter var(--duration-base) var(--ease-arc) backwards;
+}
+
+/* Subtle photo lift inside masked hero wordmark in dark mode */
+.dark .hero-mask-mosaic {
+  filter: brightness(1.08) contrast(1.04);
+}
+
+/* Smooth horizontal progress bar fill inside hero slide indicators */
+@keyframes hero-slide-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-slide-progress {
+  animation-name: hero-slide-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}

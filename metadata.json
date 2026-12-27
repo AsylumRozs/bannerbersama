@@ -1,0 +1,6 @@
+{
+  "name": "#BannerBersama",
+  "description": "An independent social initiative providing free promotional banners to small businesses, street vendors, and micro-business owners through public recommendations and transparent documentation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,16 @@
+# Dependencies & hasil build
+node_modules/
+dist/
+dist-ssr/
+
+# File environment rahasia (kecuali file contoh)
+.env*
+!.env.example
+
+# Cache sementara bawaan AI Studio
+.aistudio/
+
+# Log & file sistem
+*.log
+.DS_Store
+Thumbs.db

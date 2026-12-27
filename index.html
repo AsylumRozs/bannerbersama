@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id" data-accent="orange">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>#BannerBersama — Satu Banner, Banyak Harapan</title>
+    <meta
+      name="description"
+      content="Inisiatif sosial independen yang menyediakan banner promosi gratis bagi UMKM, pedagang kaki lima, toko tradisional, dan pelaku usaha mikro melalui rekomendasi publik."
+    />
+    <meta
+      property="og:title"
+      content="#BannerBersama — Satu Banner, Banyak Harapan"
+    />
+    <meta
+      property="og:description"
+      content="Inisiatif sosial independen yang menyediakan banner promosi gratis bagi UMKM, pedagang kaki lima, toko tradisional, dan pelaku usaha mikro melalui rekomendasi publik."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      id="site-favicon"
+      rel="icon"
+      type="image/png"
+      href="/assets/aistudio/_BannerBersama_Promotional_Badge_06daecfc.png"
+    />
+    <link
+      id="site-shortcut-icon"
+      rel="shortcut icon"
+      type="image/png"
+      href="/assets/aistudio/_BannerBersama_Promotional_Badge_06daecfc.png"
+    />
+    <link
+      id="site-apple-icon"
+      rel="apple-touch-icon"
+      href="/assets/aistudio/_BannerBersama_Promotional_Badge_06daecfc.png"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bannerbersama_theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          var rawContent = localStorage.getItem('bannerbersama_site_content_v1');
+          if (rawContent) {
+            var parsedContent = JSON.parse(rawContent);
+            var customFavicon = parsedContent && parsedContent.hero && parsedContent.hero.faviconUrl;
+            if (customFavicon) {
+              var favEl = document.getElementById('site-favicon');
+              var shortcutEl = document.getElementById('site-shortcut-icon');
+              var appleEl = document.getElementById('site-apple-icon');
+              if (favEl) { favEl.href = customFavicon; favEl.removeAttribute('type'); }
+              if (shortcutEl) { shortcutEl.href = customFavicon; shortcutEl.removeAttribute('type'); }
+              if (appleEl) { appleEl.href = customFavicon; }
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

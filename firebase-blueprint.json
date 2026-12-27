@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator UID allowlist document granting access to #BannerBersama management collections.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "addedAt"]
+    },
+    "CampaignSettings": {
+      "title": "CampaignSettings",
+      "description": "Public organizer contact info, campaign title, and Google Forms URL.",
+      "type": "object",
+      "properties": {
+        "campaignName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "organizerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "acceptingRecommendations": {
+          "type": "boolean"
+        },
+        "serviceAreas": {
+          "type": "array",
+          "description": "Up to 20 covered city/area names."
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^[0-9]{0,20}$"
+        },
+        "whatsappDisplay": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleFormUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "socialHandle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "transparencyNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "campaignName",
+        "organizerName",
+        "contactEmail",
+        "googleFormUrl",
+        "acceptingRecommendations",
+        "updatedAt"
+      ]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Editable homepage copy, hero slides, favicon, about photo, pillars, workflow steps, section headings, and footer.",
+      "type": "object",
+      "properties": {
+        "hero": { "type": "object" },
+        "about": { "type": "object" },
+        "pillars": { "type": "object" },
+        "howItWorks": { "type": "object" },
+        "documentationHeading": { "type": "object" },
+        "recommendHeading": { "type": "object" },
+        "contactHeading": { "type": "object" },
+        "footer": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hero",
+        "about",
+        "pillars",
+        "howItWorks",
+        "documentationHeading",
+        "recommendHeading",
+        "contactHeading",
+        "footer",
+        "updatedAt"
+      ]
+    },
+    "PublicStats": {
+      "title": "PublicStats",
+      "description": "Aggregate non-PII campaign counters displayed on the public homepage.",
+      "type": "object",
+      "properties": {
+        "bannersDelivered": { "type": "number" },
+        "businessesSupported": { "type": "number" },
+        "recommendationsReceived": { "type": "number" },
+        "pendingCount": { "type": "number" },
+        "reviewingCount": { "type": "number" },
+        "areasCovered": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bannersDelivered",
+        "businessesSupported",
+        "recommendationsReceived",
+        "pendingCount",
+        "reviewingCount",
+        "areasCovered",
+        "updatedAt"
+      ]
+    },
+    "Recommendation": {
+      "title": "Recommendation",
+      "description": "Publicly submitted or admin-entered UMKM recommendation. Contains PII; strictly restricted to admins for read/update/delete.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["street-food", "traditional-shop", "bakery-beverage", "tailor-craft", "services", "other"]
+        },
+        "fullAddress": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "businessWhatsapp": { "type": "string", "maxLength": 30 },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "photoMeta": { "type": "object" },
+        "photoDataUrl": { "type": "string", "maxLength": 350000 },
+        "recommenderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "recommenderContact": { "type": "string", "maxLength": 160 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "reviewing", "approved", "rejected", "completed"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web", "google-form", "manual"]
+        },
+        "reviewNote": { "type": "string", "maxLength": 1000 },
+        "dedupeKey": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "businessName",
+        "category",
+        "fullAddress",
+        "reason",
+        "recommenderName",
+        "status",
+        "source",
+        "dedupeKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Beneficiary": {
+      "title": "Beneficiary",
+      "description": "Internal beneficiary management record. Strictly accessible to admins only.",
+      "type": "object",
+      "properties": {
+        "recordNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["street-food", "traditional-shop", "bakery-beverage", "tailor-craft", "services", "other"]
+        },
+        "area": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 120 },
+        "operatingHours": { "type": "string", "maxLength": 120 },
+        "businessSummary": { "type": "string", "maxLength": 1500 },
+        "recommendationId": { "type": "string", "maxLength": 128 },
+        "stage": {
+          "type": "string",
+          "enum": ["verified", "design-drafting", "printing", "scheduled-handover", "installed"]
+        },
+        "bannerSpec": { "type": "object" },
+        "beforeImageUrl": { "type": "string", "maxLength": 300000 },
+        "afterImageUrl": { "type": "string", "maxLength": 300000 },
+        "published": { "type": "boolean" },
+        "distributionDate": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "recordNumber",
+        "businessName",
+        "ownerName",
+        "category",
+        "area",
+        "city",
+        "businessSummary",
+        "stage",
+        "bannerSpec",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Documentation": {
+      "title": "Documentation",
+      "description": "Publicly readable (when published == true) banner handover documentation entries.",
+      "type": "object",
+      "properties": {
+        "accessionNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["street-food", "traditional-shop", "bakery-beverage", "tailor-craft", "services", "other"]
+        },
+        "city": { "type": "string", "maxLength": 120 },
+        "area": { "type": "string", "maxLength": 200 },
+        "distributionDate": { "type": "string", "maxLength": 60 },
+        "publishedAt": { "type": "string", "maxLength": 60 },
+        "coverImage": { "type": "string", "maxLength": 350000 },
+        "coverAlt": { "type": "string", "maxLength": 240 },
+        "coverCaption": { "type": "string", "maxLength": 240 },
+        "shortDescription": { "type": "string", "maxLength": 600 },
+        "beneficiaryStory": { "type": "array" },
+        "bannerSpecs": { "type": "object" },
+        "fieldNotes": { "type": "array" },
+        "beneficiaryId": { "type": "string", "maxLength": 128 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "accessionNumber",
+        "title",
+        "businessName",
+        "category",
+        "city",
+        "area",
+        "distributionDate",
+        "coverImage",
+        "shortDescription",
+        "beneficiaryStory",
+        "bannerSpecs",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Public contact message stored securely for admins only. Contains PII.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "topic": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "topic", "message", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlist of administrator UIDs."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CampaignSettings" },
+      "description": "Single public campaign configuration document at /settings/campaign."
+    },
+    "/site_content/{contentId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Single public editable homepage content document at /site_content/home."
+    },
+    "/public_stats/{statId}": {
+      "schema": { "$ref": "#/entities/PublicStats" },
+      "description": "Aggregate non-PII public statistics at /public_stats/summary."
+    },
+    "/recommendations/{recommendationId}": {
+      "schema": { "$ref": "#/entities/Recommendation" },
+      "description": "Submitted UMKM recommendations (public create-only, admin full management)."
+    },
+    "/beneficiaries/{beneficiaryId}": {
+      "schema": { "$ref": "#/entities/Beneficiary" },
+      "description": "Admin-managed UMKM beneficiary records."
+    },
+    "/documentation/{documentationId}": {
+      "schema": { "$ref": "#/entities/Documentation" },
+      "description": "Publicly readable published handover documentation (drafts admin-only)."
+    },
+    "/contact_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Contact form messages (public create-only, admin read/delete)."
+    }
+  }
+}

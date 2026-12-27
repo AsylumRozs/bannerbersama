@@ -1,0 +1,651 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'asylumrozs@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidCategory(value) {
+      return value is string && value in [
+        'street-food',
+        'traditional-shop',
+        'bakery-beverage',
+        'tailor-craft',
+        'services',
+        'other'
+      ];
+    }
+
+    function isValidRecommendationStatus(value) {
+      return value is string && value in [
+        'pending',
+        'reviewing',
+        'approved',
+        'rejected',
+        'completed'
+      ];
+    }
+
+    function isValidRecommendationSource(value) {
+      return value is string && value in ['web', 'google-form', 'manual'];
+    }
+
+    function isValidBeneficiaryStage(value) {
+      return value is string && value in [
+        'verified',
+        'design-drafting',
+        'printing',
+        'scheduled-handover',
+        'installed'
+      ];
+    }
+
+    function isValidPhotoMeta(data) {
+      return !('photoMeta' in data) || (
+        data.photoMeta is map &&
+        data.photoMeta.keys().hasAll(['fileName', 'mimeType', 'sizeBytes']) &&
+        data.photoMeta.keys().hasOnly(['fileName', 'mimeType', 'sizeBytes']) &&
+        data.photoMeta.fileName is string && data.photoMeta.fileName.size() <= 200 &&
+        data.photoMeta.mimeType is string && data.photoMeta.mimeType.size() <= 100 &&
+        data.photoMeta.sizeBytes is number && data.photoMeta.sizeBytes >= 0 && data.photoMeta.sizeBytes <= 10485760
+      );
+    }
+
+    function isValidPhotoDataUrl(data) {
+      return !('photoDataUrl' in data) || (
+        data.photoDataUrl is string &&
+        data.photoDataUrl.size() > 22 &&
+        data.photoDataUrl.size() <= 350000 &&
+        data.photoDataUrl[0:11] == 'data:image/'
+      );
+    }
+
+    function isValidBannerSpec(spec) {
+      return spec is map &&
+        spec.keys().hasAll(['material', 'dimensions', 'mountingType']) &&
+        spec.keys().hasOnly(['material', 'dimensions', 'mountingType']) &&
+        spec.material is string && spec.material.size() <= 160 &&
+        spec.dimensions is string && spec.dimensions.size() <= 120 &&
+        spec.mountingType is string && spec.mountingType.size() <= 160;
+    }
+
+    function isValidDocBannerSpecs(spec) {
+      return spec is map &&
+        spec.keys().hasAll(['size', 'material', 'finish', 'mountedBy']) &&
+        spec.keys().hasOnly(['size', 'material', 'finish', 'mountedBy']) &&
+        spec.size is string && spec.size.size() <= 120 &&
+        spec.material is string && spec.material.size() <= 160 &&
+        spec.finish is string && spec.finish.size() <= 160 &&
+        spec.mountedBy is string && spec.mountedBy.size() <= 160;
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    function isValidSectionHeading(heading) {
+      return heading is map &&
+        heading.keys().hasAll(['kicker', 'title', 'description']) &&
+        heading.keys().hasOnly(['kicker', 'title', 'description']) &&
+        heading.kicker is string && heading.kicker.size() <= 120 &&
+        heading.title is string && heading.title.size() <= 200 &&
+        heading.description is string && heading.description.size() <= 600;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'addedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        isOptionalString(data, 'displayName', 120) &&
+        data.addedAt is timestamp;
+    }
+
+    function isValidCampaignSettings(data) {
+      return data.keys().hasAll([
+          'campaignName',
+          'organizerName',
+          'contactEmail',
+          'googleFormUrl',
+          'acceptingRecommendations',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'campaignName',
+          'organizerName',
+          'tagline',
+          'acceptingRecommendations',
+          'serviceAreas',
+          'contactEmail',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'instagramHandle',
+          'instagramUrl',
+          'googleFormUrl',
+          'socialHandle',
+          'transparencyNote',
+          'updatedAt'
+        ]) &&
+        data.campaignName is string && data.campaignName.size() >= 1 && data.campaignName.size() <= 120 &&
+        data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 160 &&
+        isOptionalString(data, 'tagline', 400) &&
+        data.acceptingRecommendations is bool &&
+        (!('serviceAreas' in data) || isValidStringList(data.serviceAreas, 20, 120)) &&
+        data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 200 &&
+        isOptionalString(data, 'whatsappNumber', 30) &&
+        isOptionalString(data, 'whatsappDisplay', 60) &&
+        isOptionalString(data, 'instagramHandle', 80) &&
+        isOptionalString(data, 'instagramUrl', 300) &&
+        data.googleFormUrl is string && data.googleFormUrl.size() >= 8 && data.googleFormUrl.size() <= 400 &&
+        data.googleFormUrl.matches('^https?://.*') &&
+        isOptionalString(data, 'socialHandle', 80) &&
+        isOptionalString(data, 'transparencyNote', 500) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'hero',
+          'about',
+          'pillars',
+          'howItWorks',
+          'documentationHeading',
+          'recommendHeading',
+          'contactHeading',
+          'footer',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hero',
+          'about',
+          'pillars',
+          'howItWorks',
+          'documentationHeading',
+          'recommendHeading',
+          'contactHeading',
+          'footer',
+          'updatedAt'
+        ]) &&
+        data.hero is map &&
+        data.hero.keys().hasAll(['kicker', 'titleLine1', 'titleLine2', 'description', 'primaryCtaLabel', 'secondaryCtaLabel', 'slides']) &&
+        data.hero.keys().hasOnly(['kicker', 'titleLine1', 'titleLine2', 'description', 'primaryCtaLabel', 'secondaryCtaLabel', 'faviconUrl', 'slides']) &&
+        data.hero.kicker is string && data.hero.kicker.size() <= 160 &&
+        data.hero.titleLine1 is string && data.hero.titleLine1.size() <= 120 &&
+        data.hero.titleLine2 is string && data.hero.titleLine2.size() <= 120 &&
+        data.hero.description is string && data.hero.description.size() <= 600 &&
+        data.hero.primaryCtaLabel is string && data.hero.primaryCtaLabel.size() <= 80 &&
+        data.hero.secondaryCtaLabel is string && data.hero.secondaryCtaLabel.size() <= 80 &&
+        isOptionalString(data.hero, 'faviconUrl', 200000) &&
+        data.hero.slides is list && data.hero.slides.size() >= 1 && data.hero.slides.size() <= 10 &&
+        (data.hero.slides[0] is map) &&
+        data.about is map &&
+        data.about.keys().hasAll(['kicker', 'title', 'description', 'quote', 'imageSrc', 'imageAlt', 'imageCaption']) &&
+        data.about.keys().hasOnly(['kicker', 'title', 'description', 'quote', 'imageSrc', 'imageAlt', 'imageCaption']) &&
+        data.about.kicker is string && data.about.kicker.size() <= 120 &&
+        data.about.title is string && data.about.title.size() <= 200 &&
+        data.about.description is string && data.about.description.size() <= 1000 &&
+        data.about.quote is string && data.about.quote.size() <= 500 &&
+        data.about.imageSrc is string && data.about.imageSrc.size() <= 250000 &&
+        data.about.imageAlt is string && data.about.imageAlt.size() <= 240 &&
+        data.about.imageCaption is string && data.about.imageCaption.size() <= 240 &&
+        data.pillars is map &&
+        data.pillars.keys().hasAll(['kicker', 'tabs']) &&
+        data.pillars.keys().hasOnly(['kicker', 'tabs']) &&
+        data.pillars.kicker is string && data.pillars.kicker.size() <= 120 &&
+        data.pillars.tabs is list && data.pillars.tabs.size() >= 1 && data.pillars.tabs.size() <= 6 &&
+        (data.pillars.tabs[0] is map) &&
+        data.howItWorks is map &&
+        data.howItWorks.keys().hasAll(['kicker', 'title', 'description', 'steps']) &&
+        data.howItWorks.keys().hasOnly(['kicker', 'title', 'description', 'steps']) &&
+        data.howItWorks.kicker is string && data.howItWorks.kicker.size() <= 120 &&
+        data.howItWorks.title is string && data.howItWorks.title.size() <= 200 &&
+        data.howItWorks.description is string && data.howItWorks.description.size() <= 500 &&
+        data.howItWorks.steps is list && data.howItWorks.steps.size() >= 1 && data.howItWorks.steps.size() <= 12 &&
+        (data.howItWorks.steps[0] is map) &&
+        isValidSectionHeading(data.documentationHeading) &&
+        isValidSectionHeading(data.recommendHeading) &&
+        isValidSectionHeading(data.contactHeading) &&
+        data.footer is map &&
+        data.footer.keys().hasAll(['description', 'copyrightText', 'note']) &&
+        data.footer.keys().hasOnly(['description', 'copyrightText', 'note']) &&
+        data.footer.description is string && data.footer.description.size() <= 500 &&
+        data.footer.copyrightText is string && data.footer.copyrightText.size() <= 160 &&
+        data.footer.note is string && data.footer.note.size() <= 240 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicStats(data) {
+      return data.keys().hasAll([
+          'bannersDelivered',
+          'businessesSupported',
+          'recommendationsReceived',
+          'pendingCount',
+          'reviewingCount',
+          'areasCovered',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bannersDelivered',
+          'businessesSupported',
+          'recommendationsReceived',
+          'pendingCount',
+          'reviewingCount',
+          'areasCovered',
+          'updatedAt'
+        ]) &&
+        data.bannersDelivered is number && data.bannersDelivered >= 0 &&
+        data.businessesSupported is number && data.businessesSupported >= 0 &&
+        data.recommendationsReceived is number && data.recommendationsReceived >= 0 &&
+        data.pendingCount is number && data.pendingCount >= 0 &&
+        data.reviewingCount is number && data.reviewingCount >= 0 &&
+        data.areasCovered is number && data.areasCovered >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRecommendation(data) {
+      return data.keys().hasAll([
+          'referenceCode',
+          'businessName',
+          'category',
+          'fullAddress',
+          'reason',
+          'recommenderName',
+          'status',
+          'source',
+          'dedupeKey',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode',
+          'businessName',
+          'ownerName',
+          'category',
+          'fullAddress',
+          'businessWhatsapp',
+          'reason',
+          'photoMeta',
+          'photoDataUrl',
+          'recommenderName',
+          'recommenderContact',
+          'status',
+          'source',
+          'reviewNote',
+          'dedupeKey',
+          'reviewedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.referenceCode is string && data.referenceCode.size() >= 2 && data.referenceCode.size() <= 40 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 140 &&
+        isOptionalString(data, 'ownerName', 120) &&
+        isValidCategory(data.category) &&
+        data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 500 &&
+        isOptionalString(data, 'businessWhatsapp', 30) &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 1500 &&
+        isValidPhotoMeta(data) &&
+        isValidPhotoDataUrl(data) &&
+        data.recommenderName is string && data.recommenderName.size() >= 2 && data.recommenderName.size() <= 120 &&
+        isOptionalString(data, 'recommenderContact', 160) &&
+        isValidRecommendationStatus(data.status) &&
+        isValidRecommendationSource(data.source) &&
+        isOptionalString(data, 'reviewNote', 1000) &&
+        data.dedupeKey is string && data.dedupeKey.size() >= 3 && data.dedupeKey.size() <= 300 &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBeneficiary(data) {
+      return data.keys().hasAll([
+          'recordNumber',
+          'businessName',
+          'ownerName',
+          'category',
+          'area',
+          'city',
+          'businessSummary',
+          'stage',
+          'bannerSpec',
+          'published',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber',
+          'businessName',
+          'ownerName',
+          'category',
+          'area',
+          'city',
+          'operatingHours',
+          'businessSummary',
+          'recommendationId',
+          'stage',
+          'bannerSpec',
+          'beforeImageUrl',
+          'afterImageUrl',
+          'published',
+          'distributionDate',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 2 && data.recordNumber.size() <= 40 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 140 &&
+        data.ownerName is string && data.ownerName.size() <= 120 &&
+        isValidCategory(data.category) &&
+        data.area is string && data.area.size() <= 200 &&
+        data.city is string && data.city.size() <= 120 &&
+        isOptionalString(data, 'operatingHours', 120) &&
+        data.businessSummary is string && data.businessSummary.size() <= 1500 &&
+        isOptionalString(data, 'recommendationId', 128) &&
+        isValidBeneficiaryStage(data.stage) &&
+        isValidBannerSpec(data.bannerSpec) &&
+        isOptionalString(data, 'beforeImageUrl', 300000) &&
+        isOptionalString(data, 'afterImageUrl', 300000) &&
+        data.published is bool &&
+        isOptionalString(data, 'distributionDate', 60) &&
+        isOptionalString(data, 'notes', 1500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentation(data) {
+      return data.keys().hasAll([
+          'accessionNumber',
+          'title',
+          'businessName',
+          'category',
+          'city',
+          'area',
+          'distributionDate',
+          'coverImage',
+          'shortDescription',
+          'beneficiaryStory',
+          'bannerSpecs',
+          'published',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'accessionNumber',
+          'title',
+          'businessName',
+          'category',
+          'city',
+          'area',
+          'distributionDate',
+          'publishedAt',
+          'coverImage',
+          'coverAlt',
+          'coverCaption',
+          'shortDescription',
+          'beneficiaryStory',
+          'bannerSpecs',
+          'fieldNotes',
+          'beneficiaryId',
+          'published',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.accessionNumber is string && data.accessionNumber.size() >= 2 && data.accessionNumber.size() <= 40 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 140 &&
+        isValidCategory(data.category) &&
+        data.city is string && data.city.size() <= 120 &&
+        data.area is string && data.area.size() <= 200 &&
+        data.distributionDate is string && data.distributionDate.size() <= 60 &&
+        isOptionalString(data, 'publishedAt', 60) &&
+        data.coverImage is string && data.coverImage.size() <= 350000 &&
+        isOptionalString(data, 'coverAlt', 240) &&
+        isOptionalString(data, 'coverCaption', 240) &&
+        data.shortDescription is string && data.shortDescription.size() <= 600 &&
+        isValidStringList(data.beneficiaryStory, 30, 1500) &&
+        isValidDocBannerSpecs(data.bannerSpecs) &&
+        (!('fieldNotes' in data) || isValidStringList(data.fieldNotes, 20, 500)) &&
+        isOptionalString(data, 'beneficiaryId', 128) &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'topic', 'message', 'submittedAt']) &&
+        data.keys().hasOnly(['name', 'email', 'topic', 'message', 'submittedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.topic is string && data.topic.size() <= 60 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 2000 &&
+        data.submittedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) && incoming().addedAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().addedAt == existing().addedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'campaign';
+      allow list: if false;
+      allow create: if isAdmin() && settingId == 'campaign' &&
+        isValidCampaignSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && settingId == 'campaign' &&
+        isValidCampaignSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'campaignName',
+          'organizerName',
+          'tagline',
+          'acceptingRecommendations',
+          'serviceAreas',
+          'contactEmail',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'instagramHandle',
+          'instagramUrl',
+          'googleFormUrl',
+          'socialHandle',
+          'transparencyNote',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /site_content/{contentId} {
+      allow get: if isValidId(contentId) && contentId == 'home';
+      allow list: if false;
+      allow create: if isAdmin() && contentId == 'home' &&
+        isValidSiteContent(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && contentId == 'home' &&
+        isValidSiteContent(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'hero',
+          'about',
+          'pillars',
+          'howItWorks',
+          'documentationHeading',
+          'recommendHeading',
+          'contactHeading',
+          'footer',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /public_stats/{statId} {
+      allow get: if isValidId(statId) && statId == 'summary';
+      allow list: if false;
+      allow create: if isAdmin() && statId == 'summary' &&
+        isValidPublicStats(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && statId == 'summary' &&
+        isValidPublicStats(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'bannersDelivered',
+          'businessesSupported',
+          'recommendationsReceived',
+          'pendingCount',
+          'reviewingCount',
+          'areasCovered',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /recommendations/{recommendationId} {
+      allow get: if isValidId(recommendationId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(recommendationId) &&
+        isValidRecommendation(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().status == 'pending' &&
+            incoming().source == 'web' &&
+            !('reviewNote' in incoming()) &&
+            !('reviewedAt' in incoming())
+          )
+        );
+
+      allow update: if isAdmin() &&
+        isValidId(recommendationId) &&
+        isValidRecommendation(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'reviewNote',
+          'reviewedAt',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(recommendationId);
+    }
+
+    match /beneficiaries/{beneficiaryId} {
+      allow get: if isValidId(beneficiaryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(beneficiaryId) &&
+        isValidBeneficiary(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(beneficiaryId) &&
+        isValidBeneficiary(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'recordNumber',
+          'businessName',
+          'ownerName',
+          'category',
+          'area',
+          'city',
+          'operatingHours',
+          'businessSummary',
+          'recommendationId',
+          'stage',
+          'bannerSpec',
+          'beforeImageUrl',
+          'afterImageUrl',
+          'published',
+          'distributionDate',
+          'notes',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(beneficiaryId);
+    }
+
+    match /documentation/{documentationId} {
+      allow get: if isValidId(documentationId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() && isValidId(documentationId) &&
+        isValidDocumentation(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(documentationId) &&
+        isValidDocumentation(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'accessionNumber',
+          'title',
+          'businessName',
+          'category',
+          'city',
+          'area',
+          'distributionDate',
+          'publishedAt',
+          'coverImage',
+          'coverAlt',
+          'coverCaption',
+          'shortDescription',
+          'beneficiaryStory',
+          'bannerSpecs',
+          'fieldNotes',
+          'beneficiaryId',
+          'published',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(documentationId);
+    }
+
+    match /contact_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidContactInquiry(incoming()) &&
+        incoming().submittedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}
